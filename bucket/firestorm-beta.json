@@ -1,12 +1,12 @@
 {
-    "version": "7.3.0.82931",
+    "version": "7.4.0.83274",
     "description": "Firestorm Viewer Beta, the pre-release (Early Access) build",
     "homepage": "https://www.firestormviewer.org/",
     "license": "LGPL-2.1-only",
     "architecture": {
         "64bit": {
-            "url": "https://downloads.firestormviewer.org/preview/windows/Phoenix-Firestorm-Betax64_AVX2-7-3-0-82931_Setup.exe#/dl.7z",
-            "hash": "06b1d0f05a3b764c4c63f857b28545e40716955b63a0396014cb0f5acd58cffe"
+            "url": "https://downloads.firestormviewer.org/preview/windows/Phoenix-Firestorm-Betax64_AVX2-7-4-0-83274_Setup.exe#/dl.7z",
+            "hash": "87085c2d43378b04e5cb108c8c605484214c6935c45d9910f2f12fc363be391e"
         }
     },
     "installer": {
