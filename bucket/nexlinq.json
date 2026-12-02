@@ -14,7 +14,18 @@
             "# Unpack the NSIS installer in place instead of running it",
             "Expand-7zipArchive \"$dir\\Phanteks_Setup_$version.exe\" \"$dir\" -Removal",
             "# Remove the NSIS installer's own files left over from extraction",
-            "Remove-Item -LiteralPath \"$dir\\`$PLUGINSDIR\", \"$dir\\uninst.exe\" -Recurse -Force -ErrorAction SilentlyContinue"
+            "Remove-Item -LiteralPath \"$dir\\`$PLUGINSDIR\", \"$dir\\uninst.exe\" -Recurse -Force -ErrorAction SilentlyContinue",
+            "# Run the .NET programs with one fixed number format. NexLinq writes decimals with a",
+            "# dot but reads them in the Windows region's format, so a decimal-comma region stops",
+            "# it at startup and breaks video trimming. Named cultures stay creatable, because",
+            "# the app asks for en-US by name.",
+            "Get-ChildItem \"$dir\\*.runtimeconfig.json\" | ForEach-Object {",
+            "    $config = Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json",
+            "    $properties = $config.runtimeOptions.configProperties",
+            "    $properties | Add-Member -NotePropertyName 'System.Globalization.Invariant' -NotePropertyValue $true -Force",
+            "    $properties | Add-Member -NotePropertyName 'System.Globalization.PredefinedCulturesOnly' -NotePropertyValue $false -Force",
+            "    [IO.File]::WriteAllText($_.FullName, ($config | ConvertTo-Json -Depth 10))",
+            "}"
         ]
     },
     "shortcuts": [
@@ -36,7 +47,8 @@
     },
     "notes": [
         "NexLinq needs the .NET 8 Desktop Runtime. If it is missing, the first launch opens Microsoft's download page; install that and launch again. To install it up front, run 'winget install Microsoft.DotNet.DesktopRuntime.8'.",
-        "This unpacks the official installer rather than running it, so nothing starts with Windows. The LCD only shows live data while NexLinq is running.",
+        "The LCD only shows live data while NexLinq is running. On first launch NexLinq registers scheduled tasks that start it as administrator at logon; 'scoop uninstall' leaves them behind, so remove them with 'schtasks /delete /tn PhanteksNexLinq /f' and 'schtasks /delete /tn \"PhanteksNexLinq passive startup\" /f' from an administrator terminal.",
+        "This install sets NexLinq to read and write numbers in one fixed format. Without that, Windows regions that use a decimal comma stop it from starting after some profile changes and break video trimming.",
         "Profiles, settings and LCD media live in %APPDATA%\\Phanteks, so they survive updates and are shared with any other NexLinq install on this PC.",
         "Update with 'scoop update nexlinq' rather than from inside the app.",
         "Phanteks replaces the download at the same address on every release, so an install can fail its hash check until this bucket picks up the new version."
