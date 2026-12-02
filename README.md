@@ -57,7 +57,8 @@ knowing before installing: `slimevr` installs the server app only,
 without the SteamVR driver or the USB serial drivers for trackers;
 both Firestorm manifests use the AVX2 build, which needs a CPU from
 roughly 2013 or later; and `nexlinq` needs the .NET 8 Desktop
-Runtime, which most Windows 11 machines already have.
+Runtime, which its first launch offers to download if it is
+missing.
 
 ## Automatic Updates
 

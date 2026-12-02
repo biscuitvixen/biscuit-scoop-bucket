@@ -35,8 +35,10 @@
         }
     },
     "notes": [
-        "NexLinq needs the .NET 8 Desktop Runtime. Most Windows 11 machines already have it; if not, the app says so on first launch and links to the download, or install it with 'winget install Microsoft.DotNet.DesktopRuntime.8'.",
+        "NexLinq needs the .NET 8 Desktop Runtime. If it is missing, the first launch opens Microsoft's download page; install that and launch again. To install it up front, run 'winget install Microsoft.DotNet.DesktopRuntime.8'.",
         "This unpacks the official installer rather than running it, so nothing starts with Windows. The LCD only shows live data while NexLinq is running.",
+        "Profiles, settings and LCD media live in %APPDATA%\\Phanteks, so they survive updates and are shared with any other NexLinq install on this PC.",
+        "Update with 'scoop update nexlinq' rather than from inside the app.",
         "Phanteks replaces the download at the same address on every release, so an install can fail its hash check until this bucket picks up the new version."
     ]
 }
