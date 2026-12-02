@@ -1,0 +1,44 @@
+{
+    "version": "1.5.1.1",
+    "description": "Phanteks NexLinq, the control app for Phanteks NexLinq hubs and LCD coolers such as the Glacier One LCD",
+    "homepage": "https://phanteks.com/nexlinq/",
+    "license": "Proprietary",
+    "architecture": {
+        "64bit": {
+            "url": "https://phanteks.com/NexLinq/Phanteks_NexLinq_Software.zip",
+            "hash": "9da15713c701a5d04fac57cd66cfc2f0f38131911a9b574fce20fe1e947d08b5"
+        }
+    },
+    "installer": {
+        "script": [
+            "# Unpack the NSIS installer in place instead of running it",
+            "Expand-7zipArchive \"$dir\\Phanteks_Setup_$version.exe\" \"$dir\" -Removal",
+            "# Remove the NSIS installer's own files left over from extraction",
+            "Remove-Item -LiteralPath \"$dir\\`$PLUGINSDIR\", \"$dir\\uninst.exe\" -Recurse -Force -ErrorAction SilentlyContinue"
+        ]
+    },
+    "shortcuts": [
+        [
+            "PhanteksNexLinq.exe",
+            "Phanteks NexLinq"
+        ]
+    ],
+    "checkver": {
+        "script": "& \"$(Split-Path $file)\\..\\scripts\\zip-entry-names.ps1\" -Url 'https://phanteks.com/NexLinq/Phanteks_NexLinq_Software.zip'",
+        "regex": "Phanteks_Setup_([\\d.]+)\\.exe"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://phanteks.com/NexLinq/Phanteks_NexLinq_Software.zip"
+            }
+        }
+    },
+    "notes": [
+        "NexLinq needs the .NET 8 Desktop Runtime. If it is missing, the first launch opens Microsoft's download page; install that and launch again. To install it up front, run 'winget install Microsoft.DotNet.DesktopRuntime.8'.",
+        "This unpacks the official installer rather than running it, so nothing starts with Windows. The LCD only shows live data while NexLinq is running.",
+        "Profiles, settings and LCD media live in %APPDATA%\\Phanteks, so they survive updates and are shared with any other NexLinq install on this PC.",
+        "Update with 'scoop update nexlinq' rather than from inside the app.",
+        "Phanteks replaces the download at the same address on every release, so an install can fail its hash check until this bucket picks up the new version."
+    ]
+}
