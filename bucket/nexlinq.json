@@ -1,12 +1,12 @@
 {
-    "version": "1.5.1.1",
+    "version": "1.5.1.2",
     "description": "Phanteks NexLinq, the control app for Phanteks NexLinq hubs and LCD coolers such as the Glacier One LCD",
     "homepage": "https://phanteks.com/nexlinq/",
     "license": "Proprietary",
     "architecture": {
         "64bit": {
             "url": "https://phanteks.com/NexLinq/Phanteks_NexLinq_Software.zip",
-            "hash": "9da15713c701a5d04fac57cd66cfc2f0f38131911a9b574fce20fe1e947d08b5"
+            "hash": "4238cfde508bc6c1c03b92a7999f0a8f94386808f7a54e3e8a060cb185bfd167"
         }
     },
     "installer": {
