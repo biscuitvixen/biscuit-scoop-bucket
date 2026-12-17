@@ -49,6 +49,7 @@ scoop update slimevr
 | [`firestorm`](https://www.firestormviewer.org/) | Stable releases of the Firestorm Second Life viewer | LGPL-2.1 |
 | [`firestorm-beta`](https://www.firestormviewer.org/) | Latest beta versions of the Firestorm Second Life viewer | LGPL-2.1 |
 | [`nexlinq`](https://phanteks.com/nexlinq/) | Control app for Phanteks NexLinq hubs and LCD coolers such as the Glacier One LCD | Proprietary |
+| [`oscgoesbrrr`](https://osc.toys/) | Links VRChat SPS contacts to Intiface-controlled devices over OSC | GPL-3.0 |
 | [`slimevr`](https://slimevr.dev/) | Desktop app for SlimeVR full-body trackers, with its bundled Java runtime | MIT or Apache-2.0 |
 | [`vrc-get`](https://github.com/vrc-get/vrc-get) | Open-source command-line client for the VRChat Package Manager | MPL-2.0 |
 
