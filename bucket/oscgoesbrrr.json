@@ -34,6 +34,7 @@
   },
   "notes": [
     "OscGoesBrrr needs Intiface Central to reach devices. The osc.toys guide recommends the phone app over the PC one, since Bluetooth on a PC is often unreliable.",
-    "In Intiface, enable 'Show Advanced/Experimental Settings', then 'Broadcast Server Info via mDNS', so OscGoesBrrr finds it on the same Wi-Fi."
+    "In Intiface, enable 'Show Advanced/Experimental Settings', then 'Broadcast Server Info via mDNS', so OscGoesBrrr finds it on the same Wi-Fi.",
+    "Settings live in %APPDATA%\\OscGoesBrrr and survive updates and reinstalls."
   ]
 }
