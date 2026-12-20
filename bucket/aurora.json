@@ -1,13 +1,13 @@
 {
-    "version": "0.9.14",
+    "version": "0.9.15",
     "description": "Modern Second Life viewer written in Rust, with a Vulkan renderer",
     "homepage": "https://aurora-viewer.org/",
     "license": "GPL-3.0-or-later",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Aurora-Viewer/Aurora-Viewer/releases/download/v0.9.14/Aurora-Viewer-v0.9.14-windows-x64.zip",
-            "hash": "3da13dbcd5c28240bfca8ff85fa48f6e3ee22f4e8824c016d0b35b2dfd86b39a",
-            "extract_dir": "Aurora-Viewer-v0.9.14-windows-x64"
+            "url": "https://github.com/Aurora-Viewer/Aurora-Viewer/releases/download/v0.9.15/Aurora-Viewer-v0.9.15-windows-x64.zip",
+            "hash": "c4549fa97b15ade31e75e8ed0542120518e0d2aa352f898e18595e1c20f2c82f",
+            "extract_dir": "Aurora-Viewer-v0.9.15-windows-x64"
         }
     },
     "bin": [
