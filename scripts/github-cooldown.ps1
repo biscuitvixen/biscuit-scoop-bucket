@@ -89,7 +89,7 @@ if ($newest -and $newest.tag_name -ne $picked.tag_name) {
     $message = "$($newest.tag_name) (published $($published.ToString('yyyy-MM-dd'))) is held for $remaining more $dayWord, $current"
 
     if ($env:GITHUB_ACTIONS -eq 'true') {
-        Write-Host "::notice title=$Repo cooldown::$message"
+        Write-Host "::notice title=$Repo cooldown::${Repo}: $message"
     } else {
         Write-Host "${Repo}: $message" -ForegroundColor Yellow
 
