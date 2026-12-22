@@ -52,9 +52,19 @@ jobs:
             $before[$file.Name] = (Get-Content $file -Raw | ConvertFrom-Json).version
           }
 
-          # Errors for individual apps are printed but do not stop the run
+          # One checkver run per app, so an app whose check throws is
+          # reported and skipped instead of ending the run for the rest
           $ErrorActionPreference = 'Continue'
-          & ./_scoop/bin/checkver.ps1 -App '*' -Dir bucket -Update
+          $failed = @()
+          foreach ($file in Get-ChildItem bucket/*.json) {
+            $app = $file.BaseName
+            try {
+              & ./_scoop/bin/checkver.ps1 -App $app -Dir bucket -Update
+            } catch {
+              Write-Host "::error title=checkver failed for $app::$_"
+              $failed += $app
+            }
+          }
           $ErrorActionPreference = 'Stop'
 
           git config user.name 'github-actions[bot]'
@@ -84,6 +94,11 @@ jobs:
             git push origin HEAD:main
           } else {
             Write-Host 'No updates.'
+          }
+
+          # Fail only after the other apps' updates are pushed
+          if ($failed) {
+            throw "checkver failed for: $($failed -join ', ')"
           }
 
       # Warns on the run summary when a Scoop release has served the same
