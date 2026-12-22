@@ -35,6 +35,7 @@
         ]
     ],
     "checkver": {
+        "url": "https://phanteks.com/robots.txt",
         "script": "& \"$(Split-Path $file)\\..\\scripts\\zip-entry-names.ps1\" -Url 'https://phanteks.com/NexLinq/Phanteks_NexLinq_Software.zip'",
         "regex": "Phanteks_Setup_([\\d.]+)\\.exe"
     },
