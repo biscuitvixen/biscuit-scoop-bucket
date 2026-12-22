@@ -58,7 +58,8 @@ jobs:
           $failed = @()
           foreach ($file in Get-ChildItem bucket/*.json) {
             $app = $file.BaseName
-            if (-not (Get-Content $file -Raw | ConvertFrom-Json).checkver) { continue }
+            $manifest = Get-Content $file -Raw | ConvertFrom-Json
+            if (-not $manifest.checkver) { continue }
 
             # checkver prints with Write-Host, so capture the host stream
             # and stitch the -NoNewline pieces back into lines
@@ -77,8 +78,21 @@ jobs:
             # A check that worked prints "app: version", alone or followed by
             # "(scoop version is ...)"; a failure prints a message in the
             # version's place, or nothing at all
-            if ($text -notmatch "(?m)^$([regex]::Escape($app)): \S+( \(scoop version is |$)") {
+            $found = [regex]::Match($text, "(?m)^$([regex]::Escape($app)): (\S+)( \(scoop version is |$)")
+            if (-not $found.Success) {
               Write-Host "::error title=checkver found no version for $app::See the output above"
+              $failed += $app
+              continue
+            }
+
+            # A newer version with the manifest left unchanged means the
+            # autoupdate itself failed, such as on a hash download
+            $old = $before[$file.Name]
+            $new = $found.Groups[1].Value
+            $now = (Get-Content $file -Raw | ConvertFrom-Json).version
+            if ($manifest.autoupdate -and $now -eq $old -and
+                (Compare-Version -ReferenceVersion $old -DifferenceVersion $new) -eq 1) {
+              Write-Host "::error title=autoupdate failed for $app::checkver found $new but the manifest is still on $old"
               $failed += $app
             }
           }
