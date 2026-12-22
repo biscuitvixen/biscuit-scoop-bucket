@@ -58,10 +58,27 @@ jobs:
           $failed = @()
           foreach ($file in Get-ChildItem bucket/*.json) {
             $app = $file.BaseName
+            if (-not (Get-Content $file -Raw | ConvertFrom-Json).checkver) { continue }
+
+            # checkver prints with Write-Host, so capture the host stream
+            # and stitch the -NoNewline pieces back into lines
             try {
-              & ./_scoop/bin/checkver.ps1 -App $app -Dir bucket -Update
+              $records = & ./_scoop/bin/checkver.ps1 -App $app -Dir bucket -Update 6>&1
             } catch {
               Write-Host "::error title=checkver failed for $app::$_"
+              $failed += $app
+              continue
+            }
+            $text = -join ($records | ForEach-Object {
+              if ($_.MessageData.NoNewLine) { "$_" } else { "$_`n" }
+            })
+            Write-Host $text -NoNewline
+
+            # A check that worked prints "app: version", alone or followed by
+            # "(scoop version is ...)"; a failure prints a message in the
+            # version's place, or nothing at all
+            if ($text -notmatch "(?m)^$([regex]::Escape($app)): \S+( \(scoop version is |$)") {
+              Write-Host "::error title=checkver found no version for $app::See the output above"
               $failed += $app
             }
           }
