@@ -22,7 +22,9 @@
         }
 
     The server must honour range requests; one that answers with the
-    whole file is treated as an error rather than downloaded. Zip64
+    whole file is treated as an error rather than downloaded. Some hosts
+    do so only now and then, so a failed read is tried twice more, after
+    5 and then 15 seconds, before the script gives up. Zip64
     archives, which only arise past 4 GiB or 65,535 entries, are not
     supported. Names are decoded as UTF-8, so a legacy CP437 name
     outside ASCII comes out mangled; version numbers are unaffected.
@@ -43,6 +45,9 @@ $END_RECORD_MAX_SIZE = 22 + 65535
 $END_RECORD_SIGNATURE = 0x06054b50
 $ENTRY_SIGNATURE = 0x02014b50
 
+# Seconds to wait before each retry; one attempt more than there are delays
+$RETRY_DELAYS = 5, 15
+
 $client = [System.Net.Http.HttpClient]::new()
 $client.DefaultRequestHeaders.UserAgent.ParseAdd('scoop-checkver')
 
@@ -55,6 +60,8 @@ function Get-ByteRange([Nullable[long]] $From, [Nullable[long]] $To) {
         $request, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead
     ).GetAwaiter().GetResult()
     if ($response.StatusCode -ne [System.Net.HttpStatusCode]::PartialContent) {
+        # Drop the connection, or the unread body holds it open into a retry
+        $response.Dispose()
         throw "$Url answered $([int]$response.StatusCode) to a range request, not 206"
     }
     [pscustomobject]@{
@@ -63,40 +70,58 @@ function Get-ByteRange([Nullable[long]] $From, [Nullable[long]] $To) {
     }
 }
 
-# Find the end record by scanning back from the last place it can start
-$tail = Get-ByteRange $null $END_RECORD_MAX_SIZE
-$bytes = $tail.Bytes
-$end = -1
-for ($i = $bytes.Length - 22; $i -ge 0; $i--) {
-    if ([BitConverter]::ToUInt32($bytes, $i) -eq $END_RECORD_SIGNATURE) { $end = $i; break }
-}
-if ($end -lt 0) { throw "$Url does not end in a zip end-of-central-directory record" }
-
-$entryCount = [BitConverter]::ToUInt16($bytes, $end + 10)
-$directorySize = [BitConverter]::ToUInt32($bytes, $end + 12)
-$directoryOffset = [BitConverter]::ToUInt32($bytes, $end + 16)
-if ($entryCount -eq 0xFFFF -or $directoryOffset -eq 0xFFFFFFFF) {
-    throw "$Url is a Zip64 archive, which this script does not read"
-}
-
-# Use the central directory from the tail when it fits, else fetch it
-if ($directoryOffset -ge $tail.Start) {
-    $pos = [int]($directoryOffset - $tail.Start)
-} else {
-    $bytes = (Get-ByteRange $directoryOffset ($directoryOffset + $directorySize - 1)).Bytes
-    $pos = 0
-}
-
-# Each entry is a 46-byte fixed header, then name, extra field and comment
-for ($n = 0; $n -lt $entryCount; $n++) {
-    if ([BitConverter]::ToUInt32($bytes, $pos) -ne $ENTRY_SIGNATURE) {
-        throw "Central directory entry $n of $Url is malformed"
+# Read the names in one pass over the archive
+function Get-EntryNames {
+    # Find the end record by scanning back from the last place it can start
+    $tail = Get-ByteRange $null $END_RECORD_MAX_SIZE
+    $bytes = $tail.Bytes
+    $end = -1
+    for ($i = $bytes.Length - 22; $i -ge 0; $i--) {
+        if ([BitConverter]::ToUInt32($bytes, $i) -eq $END_RECORD_SIGNATURE) { $end = $i; break }
     }
-    $nameLength = [BitConverter]::ToUInt16($bytes, $pos + 28)
-    $extraLength = [BitConverter]::ToUInt16($bytes, $pos + 30)
-    $commentLength = [BitConverter]::ToUInt16($bytes, $pos + 32)
-    [Text.Encoding]::UTF8.GetString($bytes, $pos + 46, $nameLength)
-    $pos += 46 + $nameLength + $extraLength + $commentLength
+    if ($end -lt 0) { throw "$Url does not end in a zip end-of-central-directory record" }
+
+    $entryCount = [BitConverter]::ToUInt16($bytes, $end + 10)
+    $directorySize = [BitConverter]::ToUInt32($bytes, $end + 12)
+    $directoryOffset = [BitConverter]::ToUInt32($bytes, $end + 16)
+    if ($entryCount -eq 0xFFFF -or $directoryOffset -eq 0xFFFFFFFF) {
+        throw "$Url is a Zip64 archive, which this script does not read"
+    }
+
+    # Use the central directory from the tail when it fits, else fetch it
+    if ($directoryOffset -ge $tail.Start) {
+        $pos = [int]($directoryOffset - $tail.Start)
+    } else {
+        $bytes = (Get-ByteRange $directoryOffset ($directoryOffset + $directorySize - 1)).Bytes
+        $pos = 0
+    }
+
+    # Each entry is a 46-byte fixed header, then name, extra field and comment
+    for ($n = 0; $n -lt $entryCount; $n++) {
+        if ([BitConverter]::ToUInt32($bytes, $pos) -ne $ENTRY_SIGNATURE) {
+            throw "Central directory entry $n of $Url is malformed"
+        }
+        $nameLength = [BitConverter]::ToUInt16($bytes, $pos + 28)
+        $extraLength = [BitConverter]::ToUInt16($bytes, $pos + 30)
+        $commentLength = [BitConverter]::ToUInt16($bytes, $pos + 32)
+        [Text.Encoding]::UTF8.GetString($bytes, $pos + 46, $nameLength)
+        $pos += 46 + $nameLength + $extraLength + $commentLength
+    }
 }
+
+# Start again from the tail on any failure, since a zip replaced between two
+# requests leaves the first one's offsets useless
+for ($attempt = 0; ; $attempt++) {
+    try {
+        $names = Get-EntryNames
+        break
+    } catch {
+        if ($attempt -ge $RETRY_DELAYS.Count) { throw }
+        $delay = $RETRY_DELAYS[$attempt]
+        Write-Host "$_; retrying in $delay seconds"
+        Start-Sleep -Seconds $delay
+    }
+}
+$names
 
 $client.Dispose()
