@@ -30,6 +30,13 @@
     which checkver does not capture: as ::notice:: workflow commands
     under GitHub Actions, otherwise as plain coloured lines.
 
+    Betas are sometimes withdrawn with no replacement. When every Beta
+    candidate answers 404, a warning titled "No installer published" is
+    written the same way, and the update workflow matches that title to
+    pass over the app instead of failing. Any other status, or an empty
+    tag list, gets no such warning and stays a failure. So does the
+    Release channel, whose old installers are kept on the host.
+
 .PARAMETER Channel
     Release or Beta. Selects the tag prefix, the download host folder and
     the installer file name.
@@ -85,6 +92,7 @@ $candidates = @(
         Select-Object -First 5
 )
 
+$missing = 0
 foreach ($candidate in $candidates) {
     $version = $candidate.Version.ToString()
 
@@ -113,10 +121,22 @@ foreach ($candidate in $candidates) {
         $status = [int]$_.Exception.Response.StatusCode
     }
     if ($status -ne 200) {
+        if ($status -eq 404) { $missing++ }
         Write-Skipped "$version is tagged but its installer is not on the download host (HTTP $status)"
         continue
     }
 
     $version
     return
+}
+
+# Only a 404 for every candidate shows that no beta is published; a timeout
+# or a server error says nothing either way
+if ($Channel -eq 'Beta' -and $missing -gt 0 -and $missing -eq $candidates.Count) {
+    $message = "None of the $missing newest Firestorm betas has an installer on the download host"
+    if ($env:GITHUB_ACTIONS -eq 'true') {
+        Write-Host "::warning title=No installer published::$message"
+    } else {
+        Write-Host $message -ForegroundColor Yellow
+    }
 }

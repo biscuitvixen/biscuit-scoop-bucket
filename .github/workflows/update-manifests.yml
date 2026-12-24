@@ -80,6 +80,10 @@ jobs:
             # version's place, or nothing at all
             $found = [regex]::Match($text, "(?m)^$([regex]::Escape($app)): (\S+)( \(scoop version is |$)")
             if (-not $found.Success) {
+              # Nothing to install upstream is not a fault here; the app's
+              # script has already put this warning on the run summary
+              if ($text -match '(?m)^::warning title=No installer published::') { continue }
+
               Write-Host "::error title=checkver found no version for $app::See the output above"
               $failed += $app
               continue
