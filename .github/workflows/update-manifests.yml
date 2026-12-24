@@ -138,8 +138,10 @@ jobs:
 
       # Warns on the run summary when a Scoop release has served the same
       # cooldown as the manifests but the pin above has not moved to it.
-      # Runs last and cannot fail the job, so it never holds up updates.
+      # Runs last and cannot fail the job, so it never holds up updates, and
+      # runs after a failed update too, so a broken app cannot hide it.
       - name: Check the Scoop pin
+        if: ${{ !cancelled() }}
         continue-on-error: true
         shell: pwsh
         env:
